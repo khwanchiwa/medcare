@@ -1,4 +1,4 @@
-import { apiRequest, clearApiCache } from "@/lib/api-client";
+import { apiRequest, clearApiCache, PROFILE_CACHE_TTL_MS } from "@/lib/api-client";
 import { clearSession, getAccessToken, getRefreshToken } from "@/lib/auth/session";
 import type { AuthResponse, LoginPayload, RegisterPayload } from "./types";
 
@@ -39,6 +39,25 @@ export function getCurrentUser(): Promise<AuthResponse["user"]> {
   const token = getAccessToken();
   return apiRequest<AuthResponse["user"]>("/users/me", {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
+    cacheTtlMs: PROFILE_CACHE_TTL_MS,
+  });
+}
+
+export function requestPasswordReset(email: string): Promise<{ message: string }> {
+  return apiRequest<{ message: string }>("/auth/forgot-password", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}
+
+export function resetPassword(payload: {
+  access_token: string;
+  refresh_token: string;
+  password: string;
+}): Promise<{ message: string }> {
+  return apiRequest<{ message: string }>("/auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify(payload),
   });
 }
 
@@ -48,5 +67,8 @@ export function updateProfile(name: string): Promise<AuthResponse["user"]> {
     method: "PATCH",
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     body: JSON.stringify({ name }),
+  }).then((user) => {
+    clearApiCache("/users/me");
+    return user;
   });
 }

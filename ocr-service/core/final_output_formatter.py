@@ -42,12 +42,9 @@ class FinalOutputFormatter:
                 value = "ไม่พบ"
             selected[field] = value
 
-        result = {
+        return {
             "status": "success",
             "document_type": document_type,
             "data": selected,
+            "error": error,
         }
-        # Only include error field if there actually is an error
-        if error:
-            result["error"] = error
-        return result

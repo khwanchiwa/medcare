@@ -8,9 +8,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RUNTIME_FINAL_OUTPUT_DIR = PROJECT_ROOT / "runtime" / "final_output"
 RUNTIME_DEBUG_FINAL_OUTPUT_DIR = PROJECT_ROOT / "runtime" / "debug" / "final_output"
 RUNTIME_OUTPUTS_RESULT_PATH = PROJECT_ROOT / "runtime" / "outputs" / "result.json"
-PROMPTS_DIR = PROJECT_ROOT / "prompts"
 DEAD_CORE_FILES = [
-    PROJECT_ROOT / "core" / "gemma_formatter.py",
     PROJECT_ROOT / "core" / "json_builder.py",
 ]
 
@@ -109,13 +107,6 @@ def check_runtime_output() -> dict[str, Any]:
     for path in DEAD_CORE_FILES:
         if path.exists():
             report["issues"].append(f"dead core file still present: {path.relative_to(PROJECT_ROOT)}")
-
-    for path in (
-        PROMPTS_DIR / "medicine_prompt.txt",
-        PROMPTS_DIR / "appointment_prompt.txt",
-    ):
-        if not path.exists():
-            report["issues"].append(f"missing prompt file: {path.relative_to(PROJECT_ROOT)}")
 
     if not RUNTIME_FINAL_OUTPUT_DIR.exists():
         report["summary"]["note"] = "runtime/final_output does not exist"

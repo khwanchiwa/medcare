@@ -1,0 +1,9 @@
+.env
+.env.*
+.pytest_cache/
+.qa-venv/
+.venv/
+__pycache__/
+*.log
+tests/
+supabase/

@@ -10,9 +10,6 @@ def production_settings(**overrides):
         "debug": False,
         "frontend_origins": ["https://app.example.com"],
         "frontend_url": "https://app.example.com",
-        "google_redirect_uri": "https://api.example.com/api/v1/integrations/google/callback",
-        "google_client_id": "client-id",
-        "google_client_secret": "client-secret",
         "supabase_url": "https://example.supabase.co",
         "supabase_publishable_key": "publishable-key",
         "supabase_secret_key": "secret-key",
@@ -33,7 +30,6 @@ def test_production_settings_accept_secure_urls():
     [
         ({"debug": True}, "DEBUG must be false"),
         ({"frontend_url": "http://localhost:3000"}, "must use HTTPS"),
-        ({"google_client_secret": ""}, "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET"),
         ({"supabase_auto_confirm_email": True}, "SUPABASE_AUTO_CONFIRM_EMAIL must be false"),
     ],
 )

@@ -2,10 +2,12 @@ from fastapi import APIRouter, HTTPException, Query, status
 
 from app.api.deps import AdminClient, CurrentUser, require_patient_access
 from app.models import Role
+from app.database.supabase import fetch_one_or_none
 from app.repositories.base import SupabaseRepository
 from app.schemas.appointments import AppointmentCreate, AppointmentRead, AppointmentUpdate
 from app.schemas.common import Message
-from app.services.google_calendar import delete_event, linked_event_id, sync_event
+from app.services.google_calendar_url import with_google_calendar_url
+from app.services.line_notifications import queue_appointment_created, queue_appointment_updated
 from app.services.legacy_health import (
     create_legacy_appointment,
     delete_legacy_appointment,
@@ -16,6 +18,30 @@ from app.services.legacy_health import (
 )
 
 router = APIRouter()
+
+
+def _line_recipient_id(admin, current_user, patient_id: str) -> str | None:
+    if not uses_legacy_schema(current_user):
+        return patient_id
+    if str(current_user.profile.get("database_id")) == str(patient_id):
+        return current_user.id
+    legacy_user = fetch_one_or_none(
+        admin.table("Users").select("auth_user_id").eq("id", patient_id)
+    )
+    return str(legacy_user["auth_user_id"]) if legacy_user and legacy_user.get("auth_user_id") else None
+
+
+def _queue_line_safely(callback, admin, appointment: dict, current_user) -> None:
+    recipient_id = _line_recipient_id(
+        admin, current_user, str(appointment["patient_id"])
+    )
+    if not recipient_id:
+        return
+    try:
+        callback(admin, appointment | {"patient_id": recipient_id})
+    except Exception:
+        # Notification delivery must never make appointment persistence fail.
+        pass
 
 
 def resolve_patient_id(current_user: CurrentUser, requested_id: str | None) -> str:
@@ -34,11 +60,17 @@ def list_appointments(
 ):
     target_id = resolve_patient_id(current_user, patient_id)
     if uses_legacy_schema(current_user):
-        return list_legacy_appointments(admin, current_user, target_id)
+        return [
+            with_google_calendar_url(appointment)
+            for appointment in list_legacy_appointments(admin, current_user, target_id)
+        ]
     require_patient_access(admin, current_user, target_id)
-    return SupabaseRepository(admin, "appointments").list_by(
-        "patient_id", target_id, "appointment_date"
-    )
+    return [
+        with_google_calendar_url(appointment)
+        for appointment in SupabaseRepository(admin, "appointments").list_by(
+            "patient_id", target_id, "appointment_date"
+        )
+    ]
 
 
 @router.post("", response_model=AppointmentRead, status_code=status.HTTP_201_CREATED)
@@ -47,43 +79,24 @@ def create_appointment(payload: AppointmentCreate, admin: AdminClient, current_u
     if uses_legacy_schema(current_user):
         data = payload.model_dump(exclude={"patient_id"}, mode="json")
         appointment = create_legacy_appointment(admin, current_user, data, target_id)
-        try:
-            sync_event(admin, current_user.id, appointment)
-        except Exception:
-            pass
-        return appointment
+        _queue_line_safely(queue_appointment_created, admin, appointment, current_user)
+        return with_google_calendar_url(appointment)
     require_patient_access(admin, current_user, target_id, "appointment")
     data = payload.model_dump(exclude={"patient_id"}, mode="json") | {"patient_id": target_id}
     appointment = SupabaseRepository(admin, "appointments").create(data)
-    try:
-        event_id = sync_event(admin, str(appointment["patient_id"]), appointment)
-        appointment = SupabaseRepository(admin, "appointments").update(appointment["id"], {"google_event_id": event_id})
-    except Exception:
-        pass
-    return appointment
+    _queue_line_safely(queue_appointment_created, admin, appointment, current_user)
+    return with_google_calendar_url(appointment)
 
 
 @router.get("/{appointment_id}", response_model=AppointmentRead)
 def get_appointment(appointment_id: str, admin: AdminClient, current_user: CurrentUser):
     if uses_legacy_schema(current_user):
-        return get_legacy_appointment(admin, current_user, appointment_id)
+        return with_google_calendar_url(
+            get_legacy_appointment(admin, current_user, appointment_id)
+        )
     appointment = SupabaseRepository(admin, "appointments").get(appointment_id)
     require_patient_access(admin, current_user, appointment["patient_id"])
-    return appointment
-
-
-@router.post("/{appointment_id}/sync-google", response_model=AppointmentRead)
-def sync_appointment_google(appointment_id: str, admin: AdminClient, current_user: CurrentUser):
-    if uses_legacy_schema(current_user):
-        appointment = get_legacy_appointment(admin, current_user, appointment_id)
-        event_id = sync_event(admin, str(appointment["patient_id"]), appointment)
-        appointment["google_event_id"] = event_id
-        return appointment
-    repository = SupabaseRepository(admin, "appointments")
-    appointment = repository.get(appointment_id)
-    require_patient_access(admin, current_user, appointment["patient_id"], "appointment")
-    event_id = sync_event(admin, str(appointment["patient_id"]), appointment)
-    return repository.update(appointment_id, {"google_event_id": event_id})
+    return with_google_calendar_url(appointment)
 
 
 @router.patch("/{appointment_id}", response_model=AppointmentRead)
@@ -100,42 +113,23 @@ def update_appointment(
             appointment_id,
             payload.model_dump(exclude_unset=True, mode="json"),
         )
-        try:
-            sync_event(admin, current_user.id, appointment)
-        except Exception:
-            pass
-        return appointment
+        _queue_line_safely(queue_appointment_updated, admin, appointment, current_user)
+        return with_google_calendar_url(appointment)
     repository = SupabaseRepository(admin, "appointments")
     appointment = repository.get(appointment_id)
     require_patient_access(admin, current_user, appointment["patient_id"], "appointment")
     updated = repository.update(appointment_id, payload.model_dump(exclude_unset=True, mode="json"))
-    try:
-        event_id = sync_event(admin, str(updated["patient_id"]), updated)
-        if event_id != updated.get("google_event_id"):
-            updated = repository.update(appointment_id, {"google_event_id": event_id})
-    except Exception:
-        pass
-    return updated
+    _queue_line_safely(queue_appointment_updated, admin, updated, current_user)
+    return with_google_calendar_url(updated)
 
 
 @router.delete("/{appointment_id}", response_model=Message)
 def delete_appointment(appointment_id: str, admin: AdminClient, current_user: CurrentUser):
     if uses_legacy_schema(current_user):
-        event_id = linked_event_id(admin, current_user.id, appointment_id)
-        if event_id:
-            try:
-                delete_event(admin, current_user.id, event_id)
-            except Exception:
-                pass
         delete_legacy_appointment(admin, current_user, appointment_id)
         return Message(message="Appointment deleted")
     repository = SupabaseRepository(admin, "appointments")
     appointment = repository.get(appointment_id)
     require_patient_access(admin, current_user, appointment["patient_id"], "appointment")
-    if appointment.get("google_event_id"):
-        try:
-            delete_event(admin, str(appointment["patient_id"]), appointment["google_event_id"])
-        except Exception:
-            pass
     repository.delete(appointment_id)
     return Message(message="Appointment deleted")

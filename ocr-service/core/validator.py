@@ -80,6 +80,7 @@ class DataValidator:
             return value
 
         normalized = self._normalize_text(value)
+        normalized = re.sub(r"งดนำ(?=งดอาหาร|\s|$)", "งดน้ำ", normalized)
         normalized = normalized.replace("งดน้ำงดอาหา", "งดน้ำงดอาหาร")
         normalized = normalized.replace("งคอาหาร", "งดอาหาร")
         normalized = re.sub(r"งดน้ำงดอาหารร+", "งดน้ำงดอาหาร", normalized)
@@ -96,6 +97,19 @@ class DataValidator:
             return value
 
         normalized = self._normalize_text(value)
+        # Correct "เข้า" only when its position is unambiguously a time of day.
+        # This avoids a global replacement that could alter unrelated Thai text.
+        normalized = re.sub(
+            r"((?:วันละ\s*\d+\s*ครั้ง)(?:\s*(?:ก่อน|หลัง)อาหาร)?)\s+เข้า\b",
+            r"\1 เช้า",
+            normalized,
+        )
+        normalized = re.sub(
+            r"((?:ก่อน|หลัง)อาหาร(?:\s*\d+(?:\.\d+)?\s*(?:นาที|ชั่วโมง))?)\s+เข้า\b",
+            r"\1 เช้า",
+            normalized,
+        )
+        normalized = re.sub(r"\bเข้า(?=\s+(?:กลางวัน|เย็น|ก่อนนอน)\b)", "เช้า", normalized)
         normalized = normalized.replace("ครัง", "ครั้ง")
         normalized = normalized.replace("เมด", "เม็ด")
         normalized = normalized.replace("หลงอาหาร", "หลังอาหาร")

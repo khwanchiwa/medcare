@@ -48,7 +48,6 @@ This is an audit report only. No OCR, YOLO, dataset, or model logic was changed 
   - `tty: true`
 - Environment:
   - `PYTHONUNBUFFERED=1`
-  - `OLLAMA_HOST=http://host.docker.internal:11434`
 - Command: `bash`
 
 ### Observations
@@ -209,7 +208,6 @@ Most probable causes, from lower to higher confidence:
 - Add an explicit platform if the team chooses a fixed target:
   - `platform: linux/amd64` for Windows-first stability
   - `platform: linux/arm64` for Apple Silicon-native development
-- Keep `OLLAMA_HOST=http://host.docker.internal:11434`
 
 ### requirements-docker.txt
 
@@ -242,13 +240,13 @@ docker run --rm pj_ocr69-ocr:latest python tools/docker_runtime_check.py
 ### Single-image OCR
 
 ```bash
-docker run --rm -v "$PWD":/app -w /app -e USE_GEMMA=false pj_ocr69-ocr:latest python main.py evaluation/appointment/images/A01.jpg --production
+docker run --rm -v "$PWD":/app -w /app pj_ocr69-ocr:latest python main.py evaluation/appointment/images/A01.jpg --production
 ```
 
 ### Pipeline diagnosis
 
 ```bash
-docker run --rm -v "$PWD":/app -w /app -e USE_GEMMA=false pj_ocr69-ocr:latest python evaluation/run_pipeline_diagnosis.py
+docker run --rm -v "$PWD":/app -w /app pj_ocr69-ocr:latest python evaluation/run_pipeline_diagnosis.py
 ```
 
 ## Conclusion

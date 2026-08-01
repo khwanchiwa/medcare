@@ -4,8 +4,9 @@ from app.api.routes import (
     appointments,
     auth,
     dashboard,
+    jobs,
+    line,
     medications,
-    integrations,
     notifications,
     ocr,
     relationships,
@@ -19,6 +20,7 @@ api_router.include_router(medications.router, prefix="/medications", tags=["Medi
 api_router.include_router(appointments.router, prefix="/appointments", tags=["Appointments"])
 api_router.include_router(relationships.router, prefix="/relationships", tags=["Care relationships"])
 api_router.include_router(notifications.router, prefix="/notifications", tags=["Notifications"])
-api_router.include_router(integrations.router, prefix="/integrations", tags=["Integrations"])
 api_router.include_router(ocr.router, prefix="/ocr", tags=["OCR"])
 api_router.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboard"])
+api_router.include_router(line.router, prefix="/line", tags=["LINE"])
+api_router.include_router(jobs.router, prefix="/jobs", tags=["Scheduled jobs"])

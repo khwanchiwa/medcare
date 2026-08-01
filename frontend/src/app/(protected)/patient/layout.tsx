@@ -99,10 +99,6 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
                 <TablerIcon name="users" className="h-5 w-5" />
                 ผู้ดูแล
               </Link>
-              <Link href="/patient/integrations" className="flex min-h-12 items-center gap-3 rounded-xl px-4 font-semibold text-slate-600 transition hover:bg-blue-50">
-                <TablerIcon name="link" className="h-5 w-5" />
-                การเชื่อมต่อ
-              </Link>
               <button
                 type="button"
                 onClick={() => {

@@ -29,7 +29,7 @@ export default function CaregiverPatientAppointmentsPage({ params }: { params: P
       time: item.appointment_time.slice(0, 5),
       notes: item.notes ?? "ไม่มีข้อปฏิบัติเพิ่มเติม",
       status: item.status === "completed" ? "completed" : "upcoming",
-      googleSync: item.google_event_id ? "synced" : "pending",
+      googleCalendarUrl: item.google_calendar_url,
     };
   }
 

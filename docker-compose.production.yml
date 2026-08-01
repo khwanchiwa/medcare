@@ -1,0 +1,12 @@
+services:
+  backend:
+    environment:
+      ENVIRONMENT: "production"
+      DEBUG: "false"
+      SUPABASE_AUTO_CONFIRM_EMAIL: "false"
+      FRONTEND_ORIGINS: "${FRONTEND_ORIGINS:?FRONTEND_ORIGINS is required for production}"
+      FRONTEND_URL: "${FRONTEND_URL:?FRONTEND_URL is required for production}"
+
+  ocr:
+    environment:
+      HF_TOKEN: "${HF_TOKEN:?HF_TOKEN is required for production OCR}"

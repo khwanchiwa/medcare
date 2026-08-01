@@ -17,7 +17,6 @@ RUNTIME_DEBUG_ANNOTATED_DIR = RUNTIME_DEBUG_DIR / "annotated"
 RUNTIME_DEBUG_CLASSIFICATION_DIR = RUNTIME_DEBUG_DIR / "classification"
 RUNTIME_DEBUG_OCR_EVIDENCE_DIR = RUNTIME_DEBUG_DIR / "ocr_evidence"
 RUNTIME_DEBUG_PIPELINE_TRACE_DIR = RUNTIME_DEBUG_DIR / "pipeline_trace"
-RUNTIME_DEBUG_GEMMA_DIR = RUNTIME_DEBUG_DIR / "gemma"
 RUNTIME_SUMMARY_PATH = RUNTIME_REPORTS_DIR / "report_summary.json"
 
 def ensure_runtime_dirs() -> dict[str, Path]:
@@ -31,7 +30,6 @@ def ensure_runtime_dirs() -> dict[str, Path]:
     RUNTIME_DEBUG_CLASSIFICATION_DIR.mkdir(parents=True, exist_ok=True)
     RUNTIME_DEBUG_OCR_EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
     RUNTIME_DEBUG_PIPELINE_TRACE_DIR.mkdir(parents=True, exist_ok=True)
-    RUNTIME_DEBUG_GEMMA_DIR.mkdir(parents=True, exist_ok=True)
     return {
         "runtime": RUNTIME_DIR,
         "outputs": RUNTIME_OUTPUTS_DIR,

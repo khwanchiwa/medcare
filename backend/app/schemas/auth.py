@@ -26,6 +26,16 @@ class LogoutRequest(BaseModel):
     refresh_token: str
 
 
+class PasswordResetRequest(BaseModel):
+    email: EmailStr
+
+
+class PasswordUpdateRequest(BaseModel):
+    access_token: str
+    refresh_token: str
+    password: str = Field(min_length=8, max_length=72)
+
+
 class TokenPair(BaseModel):
     access_token: str | None = None
     refresh_token: str | None = None

@@ -8,7 +8,7 @@ from app.models.enums import LogStatus
 class MedicationBase(BaseModel):
     name: str = Field(min_length=1, max_length=150)
     dosage: str = Field(min_length=1, max_length=100)
-    quantity: str = Field(default="1 เม็ด", min_length=1, max_length=100)
+    quantity: str = Field(min_length=1, max_length=100)
     frequency: str = Field(min_length=1, max_length=100)
     reminder_times: list[str] = Field(default_factory=list)
     instructions: str | None = None

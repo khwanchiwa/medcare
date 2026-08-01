@@ -45,6 +45,7 @@ medcare/
    202607140004_legacy_caregiver_invitations.sql
    202607150001_notification_integrations.sql
    202607150002_remove_line_integration.sql
+   202607300001_line_login_messaging.sql
    ```
 3. เอา `Project URL`, `Publishable key`, `Secret key` จาก **Project Settings > API** ไปใส่ `backend/.env` (ขั้นถัดไป)
 
@@ -62,9 +63,12 @@ Copy-Item backend/.env.example backend/.env
 | `SUPABASE_SECRET_KEY` | Secret key (ฝั่ง backend เท่านั้น — **ห้าม commit / ห้ามขึ้นต้นด้วย `NEXT_PUBLIC_`**) |
 | `OCR_API_URL` | URL ของ ocr-service (default `http://127.0.0.1:8001`) |
 | `FRONTEND_ORIGINS` / `FRONTEND_ORIGIN_REGEX` | โดเมน frontend ที่อนุญาต (CORS) |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | (ทางเลือก) Google Calendar |
 
 > 🔒 `backend/.env` ถูก gitignore ไว้แล้ว — **อย่า commit secret ขึ้น git**
+
+Google Calendar ใช้ Event URL ที่กรอกข้อมูลนัดหมายให้อัตโนมัติ ผู้ใช้กด
+`Add to Google Calendar` แล้วบันทึกในบัญชี Google ของตนเองได้โดยตรง
+ระบบไม่ใช้ Google OAuth, Google Calendar API หรือเก็บ Google access/refresh token
 
 ---
 
@@ -149,7 +153,7 @@ repo นี้ไม่มี state ผูกกับผู้พัฒนา�
 
 ## หมายเหตุ
 
-- **OCR รันบน CPU ได้เลย ไม่ต้องมี GPU/LLM ภายนอก** — ตัวช่วย Gemma เป็น optional ปิดไว้โดย default (`USE_GEMMA=false`)
+- **OCR รันบน CPU ได้เลย ไม่ต้องมี GPU/LLM ภายนอก** — ใช้ YOLO, PaddleOCR, parser และ validation ภายในระบบ
 - **พอร์ต ocr-service:** local/Docker ใช้ `8001`, Hugging Face ใช้ `7860` (`docker-compose.yml` override ให้เป็น 8001 ให้แล้ว)
 - **`OCR_API_KEY`:** ถ้าจะเปิดใช้ ต้องแก้ backend (`backend/app/api/routes/ocr.py`) ให้ส่ง header `X-OCR-API-Key` ด้วย ปัจจุบันยังไม่ส่ง — ปกติ ocr-service ถูกปิดไม่ให้เข้าจากภายนอกอยู่แล้ว
 - รายละเอียดแต่ละส่วนดูที่ [`backend/README.md`](backend/README.md), [`frontend/README.md`](frontend/README.md), [`ocr-service/README.md`](ocr-service/README.md)

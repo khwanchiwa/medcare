@@ -55,7 +55,7 @@ export default function AppointmentDetailPage({ params }: { params: Promise<{ id
         <Button href="/patient/appointments" icon={<TablerIcon name="arrow-left" />} variant="secondary">กลับไปหน้ารวมนัดหมาย</Button>
       </div>
 
-      <PageTitle title="รายละเอียดนัดหมาย" subtitle="ตรวจสอบวัน เวลา สถานที่ และข้อมูลที่ต้องเตรียม" />
+      <PageTitle title="รายละเอียดนัดหมาย" subtitle="ตรวจสอบวัน เวลา และข้อปฏิบัติก่อนพบแพทย์" />
 
       <Card className="overflow-hidden rounded-[24px] border-blue-100 bg-white/95 p-0 shadow-[0_12px_34px_rgba(20,46,86,0.07)]">
         <div className="flex flex-col gap-4 border-b border-blue-100 bg-gradient-to-r from-blue-50 to-white p-5 sm:flex-row sm:items-center sm:justify-between md:px-6">
@@ -86,15 +86,13 @@ export default function AppointmentDetailPage({ params }: { params: Promise<{ id
             <p className="text-sm font-semibold text-slate-500">หมายเหตุ</p>
             <p className="mt-1.5 text-base font-semibold text-navy-900">{appointment.notes || "ไม่มีหมายเหตุเพิ่มเติม"}</p>
           </div>
-          {appointment.google_event_id ? (
-            <div className="flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700 md:col-span-2">
-              <TablerIcon name="check" className="h-5 w-5" /> บันทึกใน Google Calendar แล้ว
-            </div>
-          ) : null}
         </div>
 
         {error ? <p className="mx-5 mb-5 rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 md:mx-6" role="alert">{error}</p> : null}
-        <div className="grid gap-3 border-t border-blue-100 bg-slate-50/70 p-4 sm:grid-cols-2 md:px-6">
+        <div className="grid gap-3 border-t border-blue-100 bg-slate-50/70 p-4 sm:grid-cols-3 md:px-6">
+          <Button href={appointment.google_calendar_url} icon={<TablerIcon name="calendar-time" />} variant="secondary" full>
+            เพิ่มลง Google Calendar
+          </Button>
           <Button href={`/patient/appointments/${appointment.id}/edit`} icon={<TablerIcon name="edit" />} full>แก้ไขนัดหมาย</Button>
           <Button disabled={isDeleting} icon={<TablerIcon name="trash" />} onClick={handleDelete} variant="danger" full>
             {isDeleting ? "กำลังลบ..." : "ลบนัดหมาย"}

@@ -107,11 +107,10 @@ pytest
 
 ## Google Calendar
 
-1. รัน migration `supabase/migrations/202607150001_notification_integrations.sql`
-2. ตั้งค่า `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` และ `GOOGLE_REDIRECT_URI` ใน `.env`
-3. Google OAuth redirect URI ต้องตรงกับ `GOOGLE_REDIRECT_URI`
-
-ระบบสร้าง แก้ไข และลบ Google Calendar Event เมื่อนัดหมายใน MedCare เปลี่ยน
+ระบบไม่ใช้ OAuth หรือ Google Calendar API ผู้ใช้กด `Add to Google Calendar`
+จากหน้ารายละเอียดนัดหมายเพื่อเปิด Google Calendar Event URL ที่กรอกชื่อกิจกรรม
+วันที่ เวลา สถานที่ และข้อปฏิบัติก่อนพบแพทย์ไว้แล้ว จากนั้นกด Save ใน Google Calendar
+ได้ทันทีโดยไม่ต้องเชื่อมบัญชีกับ MedCare
 
 ## เชื่อม OCR service (`ocr-service`)
 

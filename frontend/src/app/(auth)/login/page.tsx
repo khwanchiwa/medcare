@@ -221,6 +221,15 @@ export default function LoginPage() {
             <Field id="email" label="อีเมล" type="email" placeholder="กรอกอีเมล" icon={<MailIcon />} />
             <Field id="password" label="รหัสผ่าน" type="password" placeholder="กรอกรหัสผ่าน" icon={<LockIcon />} />
 
+            <div className="-mt-1 flex justify-end">
+              <Link
+                href="/forgot-password"
+                className="rounded-lg px-2 py-1 text-sm font-semibold text-[#0F4C81] transition-colors duration-300 hover:bg-blue-50 hover:text-[#2A7CC7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              >
+                ลืมรหัสผ่าน?
+              </Link>
+            </div>
+
             {error ? (
               <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
                 {error}

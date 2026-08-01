@@ -12,7 +12,7 @@ COPY requirements.txt /app/requirements.txt
 RUN pip install --upgrade pip && \
     pip install --no-cache-dir -r requirements.txt
 
-# Application code only. Secrets (SUPABASE_*, GOOGLE_*, etc.) are injected at
+# Application code only. Secrets (SUPABASE_*, etc.) are injected at
 # runtime via environment variables — never bake .env into the image.
 COPY app /app/app
 

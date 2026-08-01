@@ -15,7 +15,7 @@ services:
     image: medcare-backend:latest
     container_name: medcare-backend
     restart: on-failure
-    # Supabase keys, Google creds, CORS origins, etc.
+    # Supabase keys, CORS origins, etc.
     # For a real deploy copy backend/.env.production.example -> backend/.env
     # and fill in production values (FRONTEND_ORIGINS with your Vercel domain,
     # DEBUG=false, real Supabase keys, ...).
@@ -49,16 +49,16 @@ services:
     command: ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8001"]
     environment:
       PYTHONUNBUFFERED: "1"
+      HF_TOKEN: "${HF_TOKEN:-}"
+      HF_GEMMA_MODEL: "${HF_GEMMA_MODEL:-google/gemma-3-4b-it}"
+      HF_GEMMA_PROVIDER: "${HF_GEMMA_PROVIDER:-auto}"
       # Optional shared secret. NOTE: the backend does not yet forward the
       # X-OCR-API-Key header, so enabling this would reject backend requests.
       # Leave it unset until the backend is updated to send the key. The OCR
       # container is already unreachable from outside this network below.
       # OCR_API_KEY: "change-me-min-32-chars"
-    expose:
-      - "8001"          # internal only — deliberately NOT published to the host
-    # For local debugging, expose it to localhost by uncommenting:
-    # ports:
-    #   - "127.0.0.1:8001:8001"
+    ports:
+      - "127.0.0.1:8001:8001"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health/ready', timeout=5)"]
       interval: 30s

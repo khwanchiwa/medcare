@@ -6,7 +6,15 @@ from app.api.deps import CurrentUser
 from app.core.config import settings
 from app.database.supabase import create_admin_client, create_public_client
 from app.models import Role
-from app.schemas.auth import LoginRequest, LogoutRequest, RefreshRequest, RegisterRequest, TokenPair
+from app.schemas.auth import (
+    LoginRequest,
+    LogoutRequest,
+    PasswordResetRequest,
+    PasswordUpdateRequest,
+    RefreshRequest,
+    RegisterRequest,
+    TokenPair,
+)
 from app.schemas.common import Message
 from app.schemas.users import UserRead
 from app.services.profiles import create_profile, get_profile
@@ -115,3 +123,27 @@ def logout(payload: LogoutRequest, current_user: CurrentUser) -> Message:
     except Exception:
         raise HTTPException(status_code=400, detail="Unable to revoke Supabase session") from None
     return Message(message="Logged out")
+
+
+@router.post("/forgot-password", response_model=Message)
+def forgot_password(payload: PasswordResetRequest) -> Message:
+    try:
+        create_public_client().auth.reset_password_for_email(
+            str(payload.email).lower(),
+            {"redirect_to": f"{settings.frontend_url.rstrip('/')}/reset-password"},
+        )
+    except Exception:
+        # Do not reveal whether an email is registered.
+        pass
+    return Message(message="If the account exists, a password reset email has been sent")
+
+
+@router.post("/reset-password", response_model=Message)
+def reset_password(payload: PasswordUpdateRequest) -> Message:
+    try:
+        client = create_public_client()
+        client.auth.set_session(payload.access_token, payload.refresh_token)
+        client.auth.update_user({"password": payload.password})
+    except Exception:
+        raise HTTPException(status_code=400, detail="Password reset link is invalid or expired") from None
+    return Message(message="Password updated")

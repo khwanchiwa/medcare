@@ -32,6 +32,6 @@ class AppointmentRead(AppointmentBase):
 
     id: str
     patient_id: str
-    google_event_id: str | None
+    google_calendar_url: str
     created_at: datetime
     updated_at: datetime

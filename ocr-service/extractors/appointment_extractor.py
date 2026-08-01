@@ -45,11 +45,7 @@ class AppointmentExtractor:
         "นำบัตร",
         "นำยาเดิม",
         "นำผลตรวจ",
-        "มาตามนัด",
         "ก่อนพบแพทย์",
-        "ติดต่อ",
-        "ห้องตรวจ",
-        "กรุณา",
         "เตรียมตัว",
         "คำแนะนำ",
         "ห้ามรับประทาน",
@@ -236,7 +232,49 @@ class AppointmentExtractor:
 
     def _is_instruction_header(self, text: str) -> bool:
         lowered = text.casefold().strip()
-        return lowered in {"คำสั่งแพทย์", "คำสั่ง", "instruction", "instructions"}
+        normalized = lowered.rstrip(":：")
+        if re.fullmatch(r"คำแน[หแ]?ำ", normalized):
+            normalized = "คำแนะนำ"
+        if re.fullmatch(r"ข้อ(?:ควร)?ปฏิบัติ(?:ตัว)?ก่อนพบแพ[ททย์์]*", normalized):
+            normalized = "ข้อปฏิบัติก่อนพบแพทย์"
+        return normalized in {
+            "คำสั่งแพทย์",
+            "คำสั่ง",
+            "คำแนะนำ",
+            "ข้อควรปฏิบัติ",
+            "ข้อปฏิบัติ",
+            "ข้อปฏิบัติก่อนพบแพทย์",
+            "instruction",
+            "instructions",
+        }
+
+    def _is_appointment_location(self, text: str) -> bool:
+        lowered = text.casefold().strip()
+        has_location = any(
+            marker in lowered
+            for marker in ("ห้องตรวจ", "แผนก", "คลินิก", "จุดบริการ", "อาคาร")
+        )
+        has_preparation_action = any(
+            marker in lowered
+            for marker in (
+                "งด",
+                "เตรียม",
+                "นำบัตร",
+                "นำยา",
+                "นำผล",
+                "เจาะเลือด",
+                "ตรวจเลือด",
+                "เอกซเรย์",
+                "x-ray",
+                "ห้าม",
+                "สแกนยืนยัน",
+            )
+        )
+        return has_location and not has_preparation_action
+
+    @staticmethod
+    def _is_numbered_instruction(text: str) -> bool:
+        return bool(re.match(r"^\s*\d+(?:[.)]|\s+)\s*\S+", text))
 
     def _looks_like_instruction_content(self, text: str) -> bool:
         lowered = text.casefold()
@@ -246,13 +284,15 @@ class AppointmentExtractor:
             return False
         if self._looks_like_header(lowered):
             return False
+        if self._is_appointment_location(lowered):
+            return False
         # Avoid matching recipient/name lines that may contain 'ผู้รับ' or honorifics
         if any(h in lowered for h in ("ผู้รับ", "นาย", "นาง", "น.ส", "นางสาว", "ดร")):
             return False
 
         return bool(
             self._has_any_hint(text, self.PREP_KEYWORDS)
-            or any(token in lowered for token in ("งด", "ก่อน", "หลัง", "เตรียม", "กรุณา", "รับ", "ห้าม", "คำแนะนำ"))
+            or any(token in lowered for token in ("งด", "ก่อน", "หลัง", "เตรียม", "รับ", "ห้าม", "คำแนะนำ"))
         )
 
     def _looks_like_header(self, text: str) -> bool:
@@ -292,20 +332,28 @@ class AppointmentExtractor:
             return False
         if self._is_instruction_boundary(lowered):
             return False
+        if self._is_appointment_location(lowered):
+            return False
         return lowered.startswith(
-            ("(", "-", "งด", "ก่อน", "เตรียม", "คำแนะนำ", "และ", "หรือ", "รับ", "นำ", "ห้าม", "ติดต่อ", "กรุณา")
+            ("(", "-", "•", "งด", "ก่อน", "เตรียม", "คำแนะนำ", "และ", "หรือ", "รับ", "นำ", "ห้าม", "กรุณา")
         )
 
     def _looks_like_instruction_continuation(self, text: str) -> bool:
         if self._is_instruction_boundary(text):
             return False
+        if self._is_numbered_instruction(text):
+            return True
         if self._looks_like_header(text):
+            return False
+        if self._is_appointment_location(text):
             return False
         if self._has_any_hint(text, self.PREP_KEYWORDS):
             return True
         lowered = text.casefold()
         return bool(
-            any(token in lowered for token in ("งด", "ก่อน", "หลัง", "เตรียม", "กรุณา", "รับ", "ห้าม", "คำแนะนำ", "และ", "หรือ"))
+            self._is_numbered_instruction(lowered)
+            or re.match(r"^\s*[-•]\s*\S+", lowered)
+            or any(token in lowered for token in ("งด", "ก่อน", "หลัง", "เตรียม", "รับ", "นำ", "ห้าม", "คำแนะนำ", "และ", "หรือ"))
         )
 
     def _is_instruction_boundary(self, text: str) -> bool:
@@ -327,9 +375,9 @@ class AppointmentExtractor:
     def _normalize_ocr_text(self, text: str) -> str:
         cleaned = str(text or "")
         cleaned = cleaned.replace("งดน้ำงดอาหา", "งดน้ำงดอาหาร")
-        cleaned = re.sub(r"ง[กข]อาหาร", "งดอาหาร", cleaned)
-        cleaned = re.sub(r"\bเทียงคืน\b", "เที่ยงคืน", cleaned)
-        cleaned = re.sub(r"\b240\s*น\.?\b", "24.00 น.", cleaned)
+        cleaned = re.sub(r"ง[กขค]อาหาร", "งดอาหาร", cleaned)
+        cleaned = cleaned.replace("เทียงคืน", "เที่ยงคืน")
+        cleaned = re.sub(r"\b240\s*น\.?(?=\s|$|\()", "24.00 น.", cleaned)
         cleaned = re.sub(r"\bเวลา\s*:\s*", "เวลา ", cleaned)
         cleaned = re.sub(r"\b(\d{1,2}):(\d)-(\d{1,2})\b", lambda m: f"{int(m.group(1)):02d}:{int(m.group(2)):02d}-{int(m.group(3)):02d}:00", cleaned)
         cleaned = re.sub(r"\b(\d{1,2}):(\d{2})\s*น\.?", r"\1:\2 น", cleaned)

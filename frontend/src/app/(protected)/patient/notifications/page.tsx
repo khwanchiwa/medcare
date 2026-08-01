@@ -29,7 +29,7 @@ export default function NotificationsPage() {
   }, []);
 
   return <>
-    <PageTitle title="ประวัติการแจ้งเตือน" subtitle="รายการแจ้งเตือนในระบบและ Google Calendar" />
+    <PageTitle title="ประวัติการแจ้งเตือน" subtitle="รายการแจ้งเตือนจาก MedCare" />
     {isLoading ? <Skeleton label="กำลังโหลดการแจ้งเตือน" /> : null}
     {error ? <p className="mt-5 rounded-xl bg-red-50 px-4 py-3 font-semibold text-red-600">{error}</p> : null}
     {!isLoading && !error && !notifications.length ? (

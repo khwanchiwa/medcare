@@ -4,6 +4,9 @@ import { clearSession, getAccessToken, getRefreshToken, saveSession } from "@/li
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/backend";
 
+export const DEFAULT_DATA_CACHE_TTL_MS = 15_000;
+export const PROFILE_CACHE_TTL_MS = 60_000;
+
 type ApiRequestInit = RequestInit & {
   cacheTtlMs?: number;
 };

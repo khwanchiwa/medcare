@@ -190,13 +190,12 @@ class MedicineExtractor:
             ("ขางาร", "อาหาร"),
             ("อาหา ", "อาหาร "),
             ("อาหา$", "อาหาร"),
-            ("ทานครั้งละ", "รับประทานครั้งละ"),
             ("กินครั้งละ", "รับประทานครั้งละ"),
-            ("ม0 เม็ด", ""),
-            ("0 pmoocim Su mg", ""),
         ]
         for old, new in replacements:
             cleaned = cleaned.replace(old, new)
+        cleaned = re.sub(r"(?:รับประ)+ทานครั้งละ", "รับประทานครั้งละ", cleaned)
+        cleaned = re.sub(r"(?<!รับประ)ทานครั้งละ", "รับประทานครั้งละ", cleaned)
         cleaned = re.sub(r"(?i)\b(?:ก่อน)?ขางาร\b", "อาหาร", cleaned)
         cleaned = re.sub(r"(?i)\b(?:ก่อน)?อาหา\b", "อาหาร", cleaned)
         return cleaned
@@ -206,9 +205,21 @@ class MedicineExtractor:
         candidate = re.sub(r"^[\s:.\-]+", "", candidate)
         candidate = re.sub(r"^\((.*)\)$", r"\1", candidate).strip()
         candidate = re.sub(r"^\bยา\b\s*", "", candidate, flags=re.IGNORECASE)
-        candidate = re.sub(r"\s*[\(\[].*$", "", candidate).strip()
-        candidate = re.sub(r"\b\d+\s*(?:TAB|CAP|MG|ML|MCG|G)\b.*$", "", candidate, flags=re.IGNORECASE).strip()
+        candidate = re.sub(r"\s*\[.*$", "", candidate).strip()
+        # Keep medicine strength (for example 250 mg) so the API can map it
+        # into the dosage field. Remove only trailing pack-size text such as 10's.
+        candidate = re.sub(r"(?i)\s+\d+\s*['’]?\s*s\b.*$", "", candidate).strip()
+        candidate = re.sub(
+            r"(?i)\s+\d+\s*(?:TAB|CAP|เม็ด|แคปซูล)\b.*$",
+            "",
+            candidate,
+        ).strip()
         candidate = re.sub(r"(?i)\b(?:TAB|CAP|MG|ML|MCG|G)\b", lambda m: f" {m.group(0).upper()} ", candidate)
+        candidate = re.sub(
+            r"(?i)(?<=\d)\s+(?=\d+\s*(?:MG|ML|MCG|G)\b)",
+            "",
+            candidate,
+        )
         candidate = re.sub(r"\s+", " ", candidate).strip()
         candidate = re.sub(r"\s+", " ", candidate).strip()
         return candidate
@@ -232,6 +243,12 @@ class MedicineExtractor:
         if not line:
             return ""
         line = line.replace("<", " ")
+        line = re.sub(r"(?i)\s+\d+\s*['’]?\s*s\b.*$", "", line).strip()
+        line = re.sub(
+            r"(?i)\s+\d+\s*(?:TAB|CAP|เม็ด|แคปซูล)\b.*$",
+            "",
+            line,
+        ).strip()
         line = re.sub(r"\s+", " ", line).strip()
         for pattern in self.NAME_PATTERNS:
             match = pattern.search(line)

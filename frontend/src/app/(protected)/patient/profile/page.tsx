@@ -1,4 +1,5 @@
 import { ProfileCard } from "@/components/profile/ProfileCard";
+import { LineConnectionCard } from "@/components/profile/LineConnectionCard";
 
 export default function PatientProfilePage() {
   return (
@@ -8,6 +9,7 @@ export default function PatientProfilePage() {
         <p className="mt-3 max-w-3xl text-lg leading-8 text-blue-100">จัดการข้อมูลบัญชีและข้อมูลพื้นฐานที่ใช้ในระบบ MedCare</p>
       </section>
       <ProfileCard roleLabel="ผู้ป่วย" />
+      <LineConnectionCard />
     </div>
   );
 }

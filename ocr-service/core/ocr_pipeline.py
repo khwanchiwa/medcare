@@ -8,10 +8,10 @@ from typing import Any
 from core.field_extractor import FieldExtractor
 from core.document_classifier import DocumentClassifier
 from core.final_output_formatter import FinalOutputFormatter
-from core.gemma_postprocessor import GemmaPostProcessor
 from core.paddle_ocr import PaddleOCRReader
 from core.validator import DataValidator
 from core.yolo_detector import YoloDetector
+from services.huggingface_gemma_service import HuggingFaceGemmaService
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RUNTIME_DIR = PROJECT_ROOT / "runtime"
@@ -35,7 +35,7 @@ class OCRPipeline:
         document_classifier: DocumentClassifier | None = None,
         field_extractor: FieldExtractor | None = None,
         validator: DataValidator | None = None,
-        gemma_postprocessor: GemmaPostProcessor | None = None,
+        gemma_service: HuggingFaceGemmaService | None = None,
         final_output_formatter: FinalOutputFormatter | None = None,
         evidence_dir: Path | None = None,
         classification_dir: Path | None = None,
@@ -54,7 +54,7 @@ class OCRPipeline:
         )
         self.field_extractor = field_extractor or FieldExtractor()
         self.validator = validator or DataValidator()
-        self.gemma_postprocessor = gemma_postprocessor or GemmaPostProcessor()
+        self.gemma_service = gemma_service or HuggingFaceGemmaService()
         self.final_output_formatter = final_output_formatter or FinalOutputFormatter()
         self.evidence_dir = evidence_dir or RUNTIME_OCR_EVIDENCE_DIR
         self.final_dir = final_dir or RUNTIME_FINAL_OUTPUT_DIR
@@ -82,13 +82,6 @@ class OCRPipeline:
                 classification=base_result["classification"],
                 structured_data=base_result["structured_data"],
                 validated_data=base_result["structured_data"],
-                gemma_data={},
-                gemma_attempted=False,
-                gemma_used=False,
-                gemma_success=False,
-                gemma_approval=False,
-                gemma_error=str(exc),
-                gemma_debug={},
                 final_data={},
                 final_output=final_output,
             )
@@ -107,13 +100,6 @@ class OCRPipeline:
                 classification=base_result["classification"],
                 structured_data=base_result["structured_data"],
                 validated_data=base_result["structured_data"],
-                gemma_data={},
-                gemma_attempted=False,
-                gemma_used=False,
-                gemma_success=False,
-                gemma_approval=False,
-                gemma_error=str(exc),
-                gemma_debug={},
                 final_data={},
                 final_output=final_output,
             )
@@ -130,13 +116,6 @@ class OCRPipeline:
                 classification=base_result["classification"],
                 structured_data=base_result["structured_data"],
                 validated_data=base_result["structured_data"],
-                gemma_data={},
-                gemma_attempted=False,
-                gemma_used=False,
-                gemma_success=False,
-                gemma_approval=False,
-                gemma_error=None,
-                gemma_debug={},
                 final_data={},
                 final_output=self.final_output_formatter.format("success", "Unknown", {}, None),
             )
@@ -176,13 +155,6 @@ class OCRPipeline:
                 classification=base_result["classification"],
                 structured_data=base_result["structured_data"],
                 validated_data=base_result["structured_data"],
-                gemma_data={},
-                gemma_attempted=False,
-                gemma_used=False,
-                gemma_success=False,
-                gemma_approval=False,
-                gemma_error=str(exc),
-                gemma_debug={},
                 final_data={},
                 final_output=final_output,
             )
@@ -201,13 +173,6 @@ class OCRPipeline:
                 classification=base_result["classification"],
                 structured_data=base_result["structured_data"],
                 validated_data=base_result["structured_data"],
-                gemma_data={},
-                gemma_attempted=False,
-                gemma_used=False,
-                gemma_success=False,
-                gemma_approval=False,
-                gemma_error=str(exc),
-                gemma_debug={},
                 final_data={},
                 final_output=final_output,
             )
@@ -233,54 +198,32 @@ class OCRPipeline:
                 classification=base_result["classification"],
                 structured_data={},
                 validated_data={},
-                gemma_data={},
-                gemma_attempted=False,
-                gemma_used=False,
-                gemma_success=False,
-                gemma_approval=False,
-                gemma_error=error_message,
-                gemma_debug={},
                 final_data={},
                 final_output=final_output,
             )
             self._finalize_and_save(image_path, final_result)
             return final_result
 
-        classification = self.document_classifier.classify(raw_text, image_path)
+        corrected_text = self.gemma_service.correct_ocr_text(raw_text)
+        classification = self.document_classifier.classify(corrected_text, image_path)
         document_type = classification["document_type"]
         structured_data = self.field_extractor.extract(
             document_type=document_type,
-            raw_text=raw_text,
-            text_regions=text_regions,
+            raw_text=corrected_text,
+            text_regions=text_regions if corrected_text == raw_text else [],
         )
         if document_type == "MedicineLabel":
             usage_confidence = self._medicine_usage_confidence(text_regions)
             minimum_confidence = float(os.getenv("MIN_USAGE_OCR_CONFIDENCE", "0.72"))
             instruction = str(structured_data.get("usage_instruction") or "")
             if instruction not in ("", "ไม่พบ") and usage_confidence < minimum_confidence:
-                structured_data["usage_instruction"] = "ไม่พบ"
                 quality_error = f"low_usage_ocr_confidence:{usage_confidence:.4f}"
                 error_message = "; ".join(
                     value for value in (error_message, quality_error) if value
                 )
         validated_data = self.validator.validate(document_type, structured_data)
-        gemma_result = self.gemma_postprocessor.postprocess(
-            document_type,
-            validated_data,
-            raw_text,
-            debug_name=image_path.stem,
-        )
-        gemma_data = gemma_result.get("data", {}) or {}
-        gemma_attempted = bool(gemma_result.get("attempted"))
-        gemma_used = bool(gemma_result.get("used"))
-        gemma_success = bool(gemma_result.get("success"))
-        gemma_approval = bool(gemma_result.get("approval"))
-        gemma_error = gemma_result.get("error")
-        gemma_debug = gemma_result.get("debug", {}) or {}
-        postprocessed_data = gemma_data if gemma_data else validated_data
-        # A model-assisted correction must satisfy the same deterministic rules
-        # as extractor output before it is returned to callers.
-        final_data = self.validator.validate(document_type, postprocessed_data)
+        # Parser output is validated deterministically before reaching the API/form.
+        final_data = validated_data
         final_output = self.final_output_formatter.format("success", document_type, final_data, error_message)
 
         result = self._build_result(
@@ -292,17 +235,26 @@ class OCRPipeline:
             classification=classification,
             structured_data=structured_data,
             validated_data=validated_data,
-            gemma_data=gemma_data,
-            gemma_attempted=gemma_attempted,
-            gemma_used=gemma_used,
-            gemma_success=gemma_success,
-            gemma_approval=gemma_approval,
-            gemma_error=gemma_error,
-            gemma_debug=gemma_debug,
             final_data=final_data,
             final_output=final_output,
+            diagnostic_trace={
+                "ocr_raw_text": raw_text,
+                "gemma_input": raw_text,
+                "gemma_output": corrected_text,
+                "structured_extractor_input": {
+                    "document_type": document_type,
+                    "raw_text": corrected_text,
+                    "text_regions": text_regions if corrected_text == raw_text else [],
+                },
+                "structured_extractor_output": structured_data,
+                "validator_input": {
+                    "document_type": document_type,
+                    "structured_data": structured_data,
+                },
+                "validator_output": validated_data,
+                "final_json": final_output,
+            },
         )
-
         self._finalize_and_save(image_path, result)
         return result
 
@@ -343,13 +295,6 @@ class OCRPipeline:
             },
             "structured_data": {},
             "validated_data": {},
-            "gemma_data": {},
-            "gemma_attempted": False,
-            "gemma_used": False,
-            "gemma_success": False,
-            "gemma_approval": False,
-            "gemma_error": None,
-            "gemma_debug": {},
             "final_data": {},
             "final_output": {},
         }
@@ -364,28 +309,15 @@ class OCRPipeline:
         classification: dict[str, Any],
         structured_data: dict[str, Any],
         validated_data: dict[str, Any],
-        gemma_data: dict[str, Any],
-        gemma_attempted: bool,
-        gemma_used: bool,
-        gemma_success: bool,
-        gemma_approval: bool,
-        gemma_error: str | None,
-        gemma_debug: dict[str, Any],
         final_data: dict[str, Any],
         final_output: dict[str, Any],
+        diagnostic_trace: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         return {
             "status": status,
             "document_type": classification.get("document_type", "Unknown"),
             "structured_data": structured_data,
             "validated_data": validated_data,
-            "gemma_data": gemma_data,
-            "gemma_attempted": gemma_attempted,
-            "gemma_used": gemma_used,
-            "gemma_success": gemma_success,
-            "gemma_approval": gemma_approval,
-            "gemma_error": gemma_error,
-            "gemma_debug": gemma_debug,
             "final_data": final_data,
             "ocr_evidence": {
                 "image_path": str(image_path),
@@ -396,6 +328,16 @@ class OCRPipeline:
             },
             "classification": classification,
             "final_output": final_output,
+            "diagnostic_trace": diagnostic_trace or {
+                "ocr_raw_text": raw_text,
+                "gemma_input": None,
+                "gemma_output": None,
+                "structured_extractor_input": None,
+                "structured_extractor_output": structured_data,
+                "validator_input": None,
+                "validator_output": validated_data,
+                "final_json": final_output,
+            },
             "error": error,
         }
 
@@ -430,13 +372,4 @@ class OCRPipeline:
         artifact = dict(result)
         artifact["artifact_type"] = DEBUG_TRACE_ARTIFACT_TYPE
         artifact["note"] = DEBUG_TRACE_ARTIFACT_NOTE
-        gemma_debug = artifact.get("gemma_debug", {}) or {}
-        artifact["gemma_attempted"] = bool(artifact.get("gemma_attempted"))
-        artifact["gemma_success"] = bool(artifact.get("gemma_success"))
-        artifact["gemma_model"] = gemma_debug.get("model")
-        artifact["gemma_error"] = artifact.get("gemma_error") or gemma_debug.get("error")
-        artifact["gemma_latency_seconds"] = gemma_debug.get("latency_seconds")
-        artifact["changed_fields"] = gemma_debug.get("changed_fields", [])
-        artifact["approval"] = gemma_debug.get("approval")
-        artifact["warnings"] = gemma_debug.get("warnings", [])
         return artifact

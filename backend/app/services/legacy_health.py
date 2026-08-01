@@ -71,14 +71,14 @@ def _medication_from_legacy(record: dict[str, Any], current_user: AuthUser) -> d
         try:
             medication_meta = json.loads(stored_frequency)
             frequency = medication_meta.get("frequency") or "ไม่ระบุ"
-            quantity = medication_meta.get("quantity") or "1 เม็ด"
+            quantity = medication_meta.get("quantity") or "ไม่ระบุ"
             start_date = medication_meta.get("start_date")
             end_date = medication_meta.get("end_date")
             is_active = medication_meta.get("is_active", True)
         except (TypeError, ValueError):
-            frequency, quantity, start_date, end_date, is_active = stored_frequency, "1 เม็ด", None, None, True
+            frequency, quantity, start_date, end_date, is_active = stored_frequency, "ไม่ระบุ", None, None, True
     else:
-        dosage, frequency, quantity, start_date, end_date, is_active = dosage_value, "ไม่ระบุ", "1 เม็ด", None, None, True
+        dosage, frequency, quantity, start_date, end_date, is_active = dosage_value, "ไม่ระบุ", "ไม่ระบุ", None, None, True
     reminder_times = [
         value.strip()
         for value in str(record.get("med_time") or "").split(",")
@@ -137,7 +137,7 @@ def create_legacy_medication(admin: Client, current_user: AuthUser, data: dict[s
     owner_user_id = _resolve_legacy_target_user_id(admin, current_user, target_user_id)
     payload = {
         "med_name": data["name"],
-        "dosage_instr": f'{data["dosage"]}{MEDICATION_SEPARATOR}' + json.dumps({"frequency": data["frequency"], "quantity": data.get("quantity") or "1 เม็ด", "start_date": data.get("start_date"), "end_date": data.get("end_date"), "is_active": data.get("is_active", True)}, ensure_ascii=False),
+        "dosage_instr": f'{data["dosage"]}{MEDICATION_SEPARATOR}' + json.dumps({"frequency": data["frequency"], "quantity": data["quantity"], "start_date": data.get("start_date"), "end_date": data.get("end_date"), "is_active": data.get("is_active", True)}, ensure_ascii=False),
         "warning": data.get("instructions"),
         "med_time": ", ".join(data.get("reminder_times") or []),
         "user_id": owner_user_id,
@@ -166,7 +166,7 @@ def update_legacy_medication(admin: Client, current_user: AuthUser, medication_i
     merged = current | data
     payload = {
         "med_name": merged["name"],
-        "dosage_instr": f'{merged["dosage"]}{MEDICATION_SEPARATOR}' + json.dumps({"frequency": merged["frequency"], "quantity": merged.get("quantity") or "1 เม็ด", "start_date": merged.get("start_date"), "end_date": merged.get("end_date"), "is_active": merged.get("is_active", True)}, ensure_ascii=False),
+        "dosage_instr": f'{merged["dosage"]}{MEDICATION_SEPARATOR}' + json.dumps({"frequency": merged["frequency"], "quantity": merged["quantity"], "start_date": merged.get("start_date"), "end_date": merged.get("end_date"), "is_active": merged.get("is_active", True)}, ensure_ascii=False),
         "warning": merged.get("instructions"),
         "med_time": ", ".join(merged.get("reminder_times") or []),
     }
@@ -215,7 +215,6 @@ def _appointment_from_legacy(record: dict[str, Any], current_user: AuthUser) -> 
         "appointment_time": record["app_time"],
         "notes": notes,
         "status": "upcoming",
-        "google_event_id": None,
         "created_at": created_at,
         "updated_at": created_at,
     }
@@ -230,17 +229,7 @@ def list_legacy_appointments(admin: Client, current_user: AuthUser, target_user_
         .order("app_date")
         .execute()
     )
-    appointments = [_appointment_from_legacy(record, current_user) for record in response.data]
-    appointment_ids = [item["id"] for item in appointments]
-    if appointment_ids:
-        try:
-            links = admin.table("calendar_event_links").select("appointment_id,google_event_id").in_("appointment_id", appointment_ids).execute().data or []
-            event_ids = {str(item["appointment_id"]): item.get("google_event_id") for item in links}
-            for appointment in appointments:
-                appointment["google_event_id"] = event_ids.get(appointment["id"])
-        except Exception:
-            pass
-    return appointments
+    return [_appointment_from_legacy(record, current_user) for record in response.data]
 
 
 def get_legacy_appointment(admin: Client, current_user: AuthUser, appointment_id: str) -> dict[str, Any]:
@@ -248,13 +237,7 @@ def get_legacy_appointment(admin: Client, current_user: AuthUser, appointment_id
     if not record:
         raise HTTPException(status_code=404, detail="ไม่พบนัดหมาย")
     _resolve_legacy_target_user_id(admin, current_user, record.get("user_id"))
-    appointment = _appointment_from_legacy(record, current_user)
-    try:
-        link = fetch_one_or_none(admin.table("calendar_event_links").select("google_event_id").eq("appointment_id", appointment_id))
-        appointment["google_event_id"] = (link or {}).get("google_event_id")
-    except Exception:
-        pass
-    return appointment
+    return _appointment_from_legacy(record, current_user)
 
 
 def _appointment_payload(data: dict[str, Any]) -> dict[str, Any]:
