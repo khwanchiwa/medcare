@@ -1,4 +1,10 @@
 .ocr-venv/
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.production.example
 .claude/
 backend/.env
 backend/.venv/
@@ -7,3 +13,8 @@ backend/.pytest_cache/
 backend/**/__pycache__/
 backend/ocr-service.out.log
 backend/ocr-service.err.log
+*.log
+**/.temp/
+**/.vercel/
+activate.bat
+PJ_OCR69/
