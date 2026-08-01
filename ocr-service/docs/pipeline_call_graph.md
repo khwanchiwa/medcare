@@ -30,7 +30,7 @@ main.py
         │     ├── AppointmentExtractor
         │     └── MedicineExtractor
         ├── DataValidator
-        ├── GemmaPostProcessor
+        ├── DataValidator
         ├── FinalOutputFormatter
         ├── runtime/final_output/{stem}.json
         ├── runtime/debug/pipeline_trace/{stem}_trace.json
@@ -49,7 +49,7 @@ main.py
    - `AppointmentExtractor.extract()`
    - `MedicineExtractor.extract()`
 7. `OCRPipeline.run()` calls `DataValidator.validate()` for normalization and cleanup.
-8. `OCRPipeline.run()` calls `GemmaPostProcessor.postprocess()` to optionally clean OCR noise with Gemma/Ollama.
+8. `OCRPipeline.run()` publishes the deterministically validated parser result.
 9. `OCRPipeline.run()` calls `FinalOutputFormatter.format()` to create the clean JSON contract.
 10. `OCRPipeline.run()` writes `runtime/final_output/{stem}.json` and the debug trace.
 11. `main.py` writes production output to `runtime/outputs/result.json` when `--production` is set.

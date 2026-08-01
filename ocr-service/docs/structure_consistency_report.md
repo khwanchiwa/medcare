@@ -1,9 +1,9 @@
 # Structure Consistency Report
 
 ## 1. Current Project Structure
-- Total files scanned: `4132`
-- Runtime debug files: `2202`
-- Runtime output files: `286`
+- Total files scanned: `109`
+- Runtime debug files: `28`
+- Runtime output files: `9`
 
 ## 2. Expected Project Structure
 ```text
@@ -45,58 +45,77 @@ PJ_OCR69/
 ```
 
 ## 3. Dataset Location
-- Appointment images missing: 0
-- Appointment ground truth missing: 0
-- Medicine images missing: 0
-- Medicine ground truth missing: 0
+- Appointment images missing: 25
+- Appointment ground truth missing: 25
+- Medicine images missing: 25
+- Medicine ground truth missing: 25
 
 ## 4. Docker Path Consistency
-- Docker issues: 0
-- none
+- Docker issues: 1
+- `docker-compose.yml missing volume mount .:/app`
 
 ## 5. Broken or Outdated Path References
-- Broken references: 38
+- Broken references: 57
+- `file`: `main.py`, `reference`: `debug/`
+- `file`: `main.py`, `reference`: `evaluation/appointment/images/A01.jpg`
 - `file`: `main.py`, `reference`: `outputs/`
+- `file`: `Dockerfile`, `reference`: `app/.mplconfig`
+- `file`: `Dockerfile`, `reference`: `app/.paddlex`
 - `file`: `Dockerfile`, `reference`: `app/requirements-docker.txt`
 - `file`: `Dockerfile`, `reference`: `download.pytorch.org/whl/cpu`
 - `file`: `Dockerfile`, `reference`: `var/lib/apt/lists`
-- `file`: `README.md`, `reference`: `27/10/2568`
-- `file`: `README.md`, `reference`: `Ollama/Gemma`
-- `file`: `README.md`, `reference`: `docs/web_handoff.md`
-- `file`: `README.md`, `reference`: `outputs/`
-- `file`: `README.md`, `reference`: `reports/evaluation_report.json`
-- `file`: `README.md`, `reference`: `reports/report.json`
-- `file`: `README.md`, `reference`: `reports/summary_report.json`
-- `file`: `README.md`, `reference`: `runtime/outputs/web_ready_results.json`
-- `file`: `README.md`, `reference`: `yolo/best.pt`
+- `file`: `docker-compose.yml`, `reference`: `-google/gemma-3-4b-it`
+- `file`: `docker-compose.yml`, `reference`: `8001/health/ready`
+- `file`: `README.md`, `reference`: `evaluation/evaluation_report.json`
+- `file`: `README.md`, `reference`: `health/ready`
+- `file`: `README.md`, `reference`: `ocr/process`
 - `file`: `tools/project_audit.py`, `reference`: `Debug/Cache`
+- `file`: `tools/project_audit.py`, `reference`: `archive/legacy`
+- `file`: `tools/project_audit.py`, `reference`: `debug/`
 - `file`: `tools/project_audit.py`, `reference`: `docs/project_cleanup_report.md`
 - `file`: `tools/project_audit.py`, `reference`: `docs/project_file_inventory.json`
+- `file`: `tools/project_audit.py`, `reference`: `evaluation/appointment/predictions`
+- `file`: `tools/project_audit.py`, `reference`: `evaluation/appointment/reports`
 - `file`: `tools/project_audit.py`, `reference`: `evaluation/dataset_validation_report.json`
 - `file`: `tools/project_audit.py`, `reference`: `evaluation/evaluation_report.json`
-- `file`: `tools/project_audit.py`, `reference`: `evaluation/field_accuracy.pymv`
+- `file`: `tools/project_audit.py`, `reference`: `evaluation/medicine/predictions`
+- `file`: `tools/project_audit.py`, `reference`: `evaluation/medicine/reports`
+- `file`: `tools/project_audit.py`, `reference`: `evaluation/prepare_dataset.py`
 - `file`: `tools/project_audit.py`, `reference`: `evaluation/report.json`
 - `file`: `tools/project_audit.py`, `reference`: `evaluation/summary_report.json`
-- `file`: `tools/project_audit.py`, `reference`: `extractors/medicine_extractor.pytouch`
+- `file`: `tools/project_audit.py`, `reference`: `evaluation/validate_dataset.py`
 - `file`: `tools/project_audit.py`, `reference`: `legacy/sample`
 - `file`: `tools/project_audit.py`, `reference`: `outputs/`
 - `file`: `tools/project_audit.py`, `reference`: `outputs/result.json`
 - `file`: `tools/structure_audit.py`, `reference`: `Files/Directories`
+- `file`: `tools/structure_audit.py`, `reference`: `archive/legacy`
+- `file`: `tools/structure_audit.py`, `reference`: `archive/legacy/visual_tools`
+- `file`: `tools/structure_audit.py`, `reference`: `debug/`
 - `file`: `tools/structure_audit.py`, `reference`: `debug/output/report`
+- `file`: `tools/structure_audit.py`, `reference`: `evaluation/*/predictions`
+- `file`: `tools/structure_audit.py`, `reference`: `evaluation/*/reports`
+- `file`: `tools/structure_audit.py`, `reference`: `evaluation/appointment/images/A01.jpg`
+- `file`: `tools/structure_audit.py`, `reference`: `evaluation/appointment/predictions`
+- `file`: `tools/structure_audit.py`, `reference`: `evaluation/appointment/reports`
 - `file`: `tools/structure_audit.py`, `reference`: `evaluation/batch_report.json`
 - `file`: `tools/structure_audit.py`, `reference`: `evaluation/dataset_validation_report.json`
 - `file`: `tools/structure_audit.py`, `reference`: `evaluation/detection_ocr_report.json`
 - `file`: `tools/structure_audit.py`, `reference`: `evaluation/detection_ocr_report.md`
 - `file`: `tools/structure_audit.py`, `reference`: `evaluation/evaluation_report.json`
+- `file`: `tools/structure_audit.py`, `reference`: `evaluation/medicine/predictions`
+- `file`: `tools/structure_audit.py`, `reference`: `evaluation/medicine/reports`
+- `file`: `tools/structure_audit.py`, `reference`: `evaluation/prepare_dataset.py`
 - `file`: `tools/structure_audit.py`, `reference`: `evaluation/report.json`
+- `file`: `tools/structure_audit.py`, `reference`: `evaluation/run_detection_ocr_report.py`
 - `file`: `tools/structure_audit.py`, `reference`: `evaluation/summary_report.json`
+- `file`: `tools/structure_audit.py`, `reference`: `evaluation/validate_dataset.py`
 - `file`: `tools/structure_audit.py`, `reference`: `legacy/sample`
 - `file`: `tools/structure_audit.py`, `reference`: `outputs/`
 - `file`: `tools/structure_audit.py`, `reference`: `something/file.ext`
 - `file`: `tools/structure_audit.py`, `reference`: `yolo/best.pt`
 
 ### Outdated References
-- none
+- `file`: `README.md`, `reference`: `data/test_images`, `note`: `legacy sample path; quick test should prefer evaluation/*/images/`
 
 ## 6. Files/Directories That Should Be Kept
 - `core/`
@@ -150,7 +169,7 @@ python evaluation/evaluate.py
 5. Re-run the audit after any cleanup change.
 
 ## Inventory Notes
-- Sample input files: `0`
-- Archive files: `1265`
-- Generated debug files: `2202`
-- Generated output files: `286`
+- Sample input files: `2`
+- Archive files: `0`
+- Generated debug files: `28`
+- Generated output files: `9`

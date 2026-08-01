@@ -11,7 +11,6 @@
 - `runtime/debug/pipeline_trace/*`
 - `runtime/debug/ocr_evidence/*`
 - `runtime/debug/classification/*`
-- `runtime/debug/gemma/*`
 - `runtime/debug/final_output/*` if it still exists in an old archive
 
 ## Final Output Schema
@@ -49,8 +48,7 @@
 
 - `FinalOutputFormatter` defines the schema.
 - `production_output.py` only writes or wraps already-clean output.
-- Gemma prompt files live in `prompts/`.
-- Legacy helpers `core/gemma_formatter.py` and `core/json_builder.py` were archived because they are dead code.
+- Legacy helper `core/json_builder.py` was archived because it is dead code.
 
 ## Run Commands
 

@@ -11,7 +11,9 @@ services:
       - "127.0.0.1:8001:8001"
     environment:
       PYTHONUNBUFFERED: "1"
-      OLLAMA_HOST: "http://host.docker.internal:11434"
+      HF_TOKEN: "${HF_TOKEN:-}"
+      HF_GEMMA_MODEL: "${HF_GEMMA_MODEL:-google/gemma-3-4b-it}"
+      HF_GEMMA_PROVIDER: "${HF_GEMMA_PROVIDER:-auto}"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health/ready', timeout=5)"]
       interval: 30s

@@ -330,8 +330,6 @@ def build_inventory() -> dict[str, Any]:
         compose_text = _load_text(docker_compose)
         if ".:/app" not in compose_text and "source: .\n" not in compose_text:
             docker_issues.append("docker-compose.yml missing volume mount .:/app")
-        if "OLLAMA_HOST" not in compose_text:
-            docker_issues.append("docker-compose.yml missing OLLAMA_HOST")
     else:
         docker_issues.append("docker-compose.yml missing")
     docker_issues.extend(dockerignore_issues)

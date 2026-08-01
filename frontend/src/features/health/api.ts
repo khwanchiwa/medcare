@@ -1,9 +1,6 @@
-import {
-  apiRequest,
-  clearApiCache,
-  DEFAULT_DATA_CACHE_TTL_MS,
-} from "@/lib/api-client";
+import { apiRequest, clearApiCache, DEFAULT_DATA_CACHE_TTL_MS } from "@/lib/api-client";
 import { getAccessToken } from "@/lib/auth/session";
+import { buildGoogleCalendarUrl } from "@/lib/google-calendar-url";
 
 export type MedicationRecord = {
   id: string;
@@ -30,7 +27,7 @@ export type AppointmentRecord = {
   appointment_time: string;
   notes: string | null;
   status: "upcoming" | "completed" | "cancelled";
-  google_event_id: string | null;
+  google_calendar_url: string;
   created_at: string;
   updated_at: string;
 };
@@ -65,6 +62,14 @@ export function listMedicationLogs(patientId?: string): Promise<MedicationLogRec
     headers: authHeaders(),
     cacheTtlMs: DEFAULT_DATA_CACHE_TTL_MS,
   });
+}
+
+function withGoogleCalendarUrl(record: AppointmentRecord): AppointmentRecord {
+  return {
+    ...record,
+    google_calendar_url:
+      record.google_calendar_url || buildGoogleCalendarUrl(record),
+  };
 }
 
 export function listMedicationsForPatient(patientId?: string): Promise<MedicationRecord[]> {
@@ -120,7 +125,9 @@ export function listAppointments(): Promise<AppointmentRecord[]> {
 }
 
 export function getAppointment(id: string): Promise<AppointmentRecord> {
-  return apiRequest<AppointmentRecord>(`/appointments/${id}`, { headers: authHeaders() });
+  return apiRequest<AppointmentRecord>(`/appointments/${id}`, {
+    headers: authHeaders(),
+  }).then(withGoogleCalendarUrl);
 }
 
 export function listAppointmentsForPatient(patientId?: string): Promise<AppointmentRecord[]> {
@@ -128,7 +135,7 @@ export function listAppointmentsForPatient(patientId?: string): Promise<Appointm
   return apiRequest<AppointmentRecord[]>(`/appointments${query}`, {
     headers: authHeaders(),
     cacheTtlMs: DEFAULT_DATA_CACHE_TTL_MS,
-  });
+  }).then((records) => records.map(withGoogleCalendarUrl));
 }
 
 export function saveAppointment(
@@ -144,7 +151,7 @@ export function saveAppointment(
   }).then((record) => {
     clearApiCache("/appointments");
     clearApiCache("/dashboard/caregiver");
-    return record;
+    return withGoogleCalendarUrl(record);
   });
 }
 
@@ -156,16 +163,5 @@ export function deleteAppointment(id: string): Promise<{ message: string }> {
     clearApiCache("/appointments");
     clearApiCache("/dashboard/caregiver");
     return result;
-  });
-}
-
-export function syncAppointmentToGoogle(id: string): Promise<AppointmentRecord> {
-  return apiRequest<AppointmentRecord>(`/appointments/${id}/sync-google`, {
-    method: "POST",
-    headers: authHeaders(),
-  }).then((record) => {
-    clearApiCache("/appointments");
-    clearApiCache("/dashboard/caregiver");
-    return record;
   });
 }

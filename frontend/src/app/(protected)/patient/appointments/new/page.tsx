@@ -11,7 +11,7 @@ export default function NewAppointmentPage() {
         <TablerIcon name="arrow-left" className="h-5 w-5" />
         กลับไปหน้านัดหมาย
       </Link>
-      <PageTitle title="สร้างนัดหมาย" subtitle="นัดหมายจะถูกเตรียมซิงค์ไปยัง Google Calendar" />
+      <PageTitle title="สร้างนัดหมาย" subtitle="บันทึกนัดหมายแล้วเพิ่มลง Google Calendar ได้จากหน้ารายละเอียด" />
       <AppointmentForm />
     </div>
   );

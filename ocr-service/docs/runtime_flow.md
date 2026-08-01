@@ -14,7 +14,7 @@ main.py
         │     ├── AppointmentExtractor
         │     └── MedicineExtractor
         ├── DataValidator
-        ├── GemmaPostProcessor
+        ├── DataValidator
         ├── FinalOutputFormatter
         └── build_production_output
               ├── runtime/final_output/{stem}.json

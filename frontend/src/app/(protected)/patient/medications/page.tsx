@@ -85,7 +85,7 @@ export default function MedicationsPage() {
     <Card className="mb-6 overflow-hidden rounded-[28px] border-blue-100 bg-gradient-to-br from-white via-blue-50/70 to-sky-50 p-5 shadow-[0_16px_42px_rgba(20,46,86,0.08)] sm:p-7">
       <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
         <div>
-          <PageTitle title="รายการยาทั้งหมด" subtitle="ดูข้อมูลยาและการแจ้งเตือนที่บันทึกไว้" />
+          <PageTitle title="รายการยาทั้งหมด" subtitle="ดูรายละเอียดข้อมูลยา" />
           <div className="mt-4 flex flex-wrap gap-2 text-sm font-semibold text-slate-600">
             <span className="rounded-full bg-white/80 px-3 py-1 shadow-sm">ทั้งหมด {medications.length}</span>
           </div>
