@@ -1,4 +1,5 @@
-# MedCare
+# Intelligent Medical Appointment & Medication Management System
+
 
 แอปช่วยดูแลสุขภาพ: จัดการยา จัดการนัดหมาย และ **สแกนฉลากยา/ใบนัดด้วย AI OCR**
 
